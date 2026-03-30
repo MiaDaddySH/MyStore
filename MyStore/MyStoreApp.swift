@@ -11,7 +11,7 @@ import SwiftUI
 struct MyStoreApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            MainTabView()
         }
     }
 }
