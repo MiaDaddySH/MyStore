@@ -8,15 +8,101 @@
 import SwiftUI
 
 struct HomeView: View {
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("Home View")
-                .font(.title)
+    @State private var searchText: String = ""
+    @State private var selectedCategory: String = "All"
+    
+    private let categories: [String] = [
+        "All",
+        "Electronics",
+        "Home",
+        "Sports",
+        "Accessories",
+        "Bags",
+        "Office"
+    ]
 
-            NavigationLink("Go to Detail") {
-                ProductDetailsView()
-            }
+    private var filteredProducts: [Product] {
+        mockProducts.filter { product in
+            let matchesCategory =
+                selectedCategory == "All" || product.category == selectedCategory
+
+            let matchesSearch =
+                searchText.isEmpty ||
+                product.name.localizedCaseInsensitiveContains(searchText) ||
+                product.category.localizedCaseInsensitiveContains(searchText)
+
+            return matchesCategory && matchesSearch
         }
-        .navigationTitle("Home")
     }
+    
+    private var categorySection: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(categories, id: \.self) { category in
+                    Button {
+                        selectedCategory = category
+                    } label: {
+                        Text(category)
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(
+                                selectedCategory == category
+                                ? Color.blue.opacity(0.18)
+                                : Color.gray.opacity(0.12)
+                            )
+                            .foregroundStyle(
+                                selectedCategory == category
+                                ? Color.blue
+                                : Color.primary
+                            )
+                            .cornerRadius(10)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 10)
+        }
+    }
+    private var emptyStateView: some View {
+        VStack(spacing: 12) {
+            Spacer()
+
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 40))
+                .foregroundStyle(.gray)
+
+            Text("No products found")
+                .font(.headline)
+
+            Text("Try another keyword")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Spacer()
+        }
+    }
+    
+    
+    var body: some View {
+        NavigationStack {
+            VStack {
+                categorySection
+                if filteredProducts.isEmpty {
+                    emptyStateView
+                } else {
+                    List(filteredProducts) { product in
+                        ProductRow(product: product, showsCategory: true)
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("Home")
+            .searchable(text: $searchText, prompt: "Search products")
+        }
+    }
+    
+    
 }
