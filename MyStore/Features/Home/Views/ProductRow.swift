@@ -51,3 +51,8 @@ struct ProductRow: View {
         String(format: "€%.2f", product.price)
     }
 }
+
+#Preview {
+    ProductRow(product: mockProducts[0], showsCategory: true)
+        .padding()
+}

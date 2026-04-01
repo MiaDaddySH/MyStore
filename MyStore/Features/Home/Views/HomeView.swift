@@ -35,7 +35,48 @@ struct HomeView: View {
         }
     }
     
-    private var categorySection: some View {
+    
+    private var emptyStateView: some View {
+        VStack(spacing: 12) {
+            Spacer()
+
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 40))
+                .foregroundStyle(.gray)
+
+            Text("No products found")
+                .font(.headline)
+
+            Text("Try another keyword")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Spacer()
+        }
+    }
+    
+    
+    var body: some View {
+        NavigationStack {
+            VStack {
+                categorySection
+                if filteredProducts.isEmpty {
+                    emptyStateView
+                } else {
+                    productListSection
+                }
+            }
+            .navigationTitle("Home")
+            .searchable(text: $searchText, prompt: "Search products")
+            .navigationDestination(for: Product.self) { product in
+                ProductDetailView(product: product)
+            }
+        }
+    }
+}
+
+private extension HomeView {
+    var categorySection: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 ForEach(categories, id: \.self) { category in
@@ -66,43 +107,24 @@ struct HomeView: View {
             .padding(.vertical, 10)
         }
     }
-    private var emptyStateView: some View {
-        VStack(spacing: 12) {
-            Spacer()
-
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 40))
-                .foregroundStyle(.gray)
-
-            Text("No products found")
-                .font(.headline)
-
-            Text("Try another keyword")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-            Spacer()
-        }
-    }
     
-    
-    var body: some View {
-        NavigationStack {
-            VStack {
-                categorySection
-                if filteredProducts.isEmpty {
-                    emptyStateView
-                } else {
-                    List(filteredProducts) { product in
+    var productListSection: some View {
+        ScrollView {
+            LazyVStack(spacing: 12) {
+                ForEach(filteredProducts) { product in
+                    NavigationLink(value: product) {
                         ProductRow(product: product, showsCategory: true)
                     }
-                    .listStyle(.plain)
+                    .buttonStyle(.plain)
                 }
             }
-            .navigationTitle("Home")
-            .searchable(text: $searchText, prompt: "Search products")
+            .padding(.bottom)
         }
     }
-    
-    
+}
+
+#Preview {
+    NavigationStack {
+        HomeView()
+    }
 }
