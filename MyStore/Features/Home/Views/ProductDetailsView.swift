@@ -9,7 +9,7 @@ import SwiftUI
 struct ProductDetailView: View {
     let product: Product
     
-    @State private var isFavorite = false
+    @EnvironmentObject private var favoritesStore: FavoritesStore
     
     var body: some View {
         ScrollView {
@@ -25,9 +25,14 @@ struct ProductDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    isFavorite.toggle()
+                    favoritesStore.toggleFavorite(productID: product.id)
                 } label: {
-                    Image(systemName: isFavorite ? "heart.fill" : "heart")
+                    Image(
+                        systemName: favoritesStore.isFavorite(productID: product.id)
+                        ? "heart.fill"
+                        : "heart"
+                    )
+                    .foregroundStyle(.red)
                 }
             }
         }

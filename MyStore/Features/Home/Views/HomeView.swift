@@ -8,8 +8,8 @@
 import SwiftUI
 
 struct HomeView: View {
-    @State private var searchText: String = ""
-    @State private var selectedCategory: String = "All"
+    @EnvironmentObject private var favoritesStore: FavoritesStore
+    @StateObject private var viewModel = HomeViewModel()
     
     private let categories: [String] = [
         "All",
@@ -20,57 +20,39 @@ struct HomeView: View {
         "Bags",
         "Office"
     ]
-
-    private var filteredProducts: [Product] {
-        mockProducts.filter { product in
-            let matchesCategory =
-                selectedCategory == "All" || product.category == selectedCategory
-
-            let matchesSearch =
-                searchText.isEmpty ||
-                product.name.localizedCaseInsensitiveContains(searchText) ||
-                product.category.localizedCaseInsensitiveContains(searchText)
-
-            return matchesCategory && matchesSearch
-        }
-    }
-    
     
     private var emptyStateView: some View {
         VStack(spacing: 12) {
             Spacer()
-
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 40))
                 .foregroundStyle(.gray)
-
             Text("No products found")
                 .font(.headline)
-
             Text("Try another keyword")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-
             Spacer()
         }
     }
     
-    
     var body: some View {
-        NavigationStack {
-            VStack {
-                categorySection
-                if filteredProducts.isEmpty {
-                    emptyStateView
-                } else {
-                    productListSection
-                }
+        VStack {
+            categorySection
+
+            if viewModel.displayedProducts.isEmpty {
+                emptyStateView
+            } else {
+                productListSection
             }
-            .navigationTitle("Home")
-            .searchable(text: $searchText, prompt: "Search products")
-            .navigationDestination(for: Product.self) { product in
-                ProductDetailView(product: product)
-            }
+        }
+        .navigationTitle("Home")
+        .searchable(text: $viewModel.searchQuery, prompt: "Search products")
+        .navigationDestination(for: Product.self) { product in
+            ProductDetailView(product: product)
+        }
+        .onAppear {
+            viewModel.reload()
         }
     }
 }
@@ -79,9 +61,9 @@ private extension HomeView {
     var categorySection: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                ForEach(categories, id: \.self) { category in
+                ForEach(viewModel.categories, id: \.self) { category in
                     Button {
-                        selectedCategory = category
+                        viewModel.selectedCategory = category
                     } label: {
                         Text(category)
                             .font(.subheadline)
@@ -89,12 +71,12 @@ private extension HomeView {
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                             .background(
-                                selectedCategory == category
+                                viewModel.selectedCategory == category
                                 ? Color.blue.opacity(0.18)
                                 : Color.gray.opacity(0.12)
                             )
                             .foregroundStyle(
-                                selectedCategory == category
+                                viewModel.selectedCategory == category
                                 ? Color.blue
                                 : Color.primary
                             )
@@ -107,13 +89,20 @@ private extension HomeView {
             .padding(.vertical, 10)
         }
     }
-    
+
     var productListSection: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                ForEach(filteredProducts) { product in
+                ForEach(viewModel.displayedProducts) { product in
                     NavigationLink(value: product) {
-                        ProductRow(product: product, showsCategory: true)
+                        ProductRow(
+                            product: product,
+                            showsCategory: true,
+                            isFavorite: favoritesStore.isFavorite(productID: product.id),
+                            onFavoriteTapped: {
+                                favoritesStore.toggleFavorite(productID: product.id)
+                            }
+                        )
                     }
                     .buttonStyle(.plain)
                 }
@@ -122,7 +111,7 @@ private extension HomeView {
         }
     }
 }
-
+    
 #Preview {
     NavigationStack {
         HomeView()
